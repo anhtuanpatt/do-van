@@ -109,7 +109,7 @@ dialog::backdrop{background:#0008}
   </section>
 
   <section>
-    <button class="main" id="exp" type="button">Xuất ảnh bảng để gửi</button>
+    <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
 </main>
@@ -320,7 +320,7 @@ $('exp').onclick=async()=>{
   const canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
   const tot=S.set.ns*S.set.np;
   const warn=(C.bad||C.n<tot||!S.loc)?`<p style="color:var(--bad);font-weight:600">Lưu ý: ${C.n<tot?'mới có '+C.n+'/'+tot+' số. ':''}${C.bad?C.bad+' ô đỏ chưa rõ. ':''}${!S.loc?'Chưa có vị trí.':''}</p>`:'';
-  const v=await ask('Ảnh bảng đã sẵn sàng',warn+'<p class="note">'+(canShare?'Bấm <b>Gửi ảnh</b> để gửi Zalo hoặc lưu vào Ảnh. ':'')+'Hoặc nhấn giữ vào ảnh rồi chọn Lưu vào Ảnh.</p><img id="outimg" alt="Bảng đo">',canShare?[{t:'Đóng',v:null},{t:'Gửi ảnh',v:'sh',main:1}]:[{t:'Đóng',v:null,main:1}]);
+  const v=await ask('Ảnh bảng đã sẵn sàng',warn+'<p class="note">'+(canShare?'Bấm <b>Lưu ảnh vào máy</b>, rồi chọn <b>Lưu hình ảnh</b> trong bảng hiện ra. ':'')+'Hoặc nhấn giữ vào ảnh rồi chọn <b>Lưu vào Ảnh</b>.</p><img id="outimg" alt="Bảng đo">',canShare?[{t:'Đóng',v:null},{t:'Lưu ảnh vào máy',v:'sh',main:1}]:[{t:'Đóng',v:null,main:1}]);
   if(v==='sh'){try{await navigator.share({files:[file]})}catch(e){}}};
 
 // ---------- vị trí ----------
