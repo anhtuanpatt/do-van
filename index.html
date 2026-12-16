@@ -112,7 +112,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 15:45</p>
+  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 16:10</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -288,7 +288,7 @@ async function draw(){
   const rowH=50,tableH=(np+2)*rowH,phH=ph?Math.round((W-2*M)*ph.height/ph.width):0;
   const info=[];const st=S.start||Date.now(),en=S.last||st;
   info.push(['Ngày đo / Date',dstr(st)+'   ·   Giờ / Time: '+tstr(st)+(tstr(en)!==tstr(st)?' – '+tstr(en):'')]);
-  info.push(['Tên xưởng / Factory',S.info.xuong||'']);info.push(['Loại gỗ / Wood',woodEn(S.info.go)||'']);if(S.loc){if(S.loc.name)info.push(['Vị trí / Location',S.loc.name]);info.push(['Tọa độ / GPS',S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+'  (±'+Math.round(S.loc.acc)+' m)'])}else if(S.gps)info.push(['Tọa độ / GPS (ảnh)',S.gps]);else info.push(['Vị trí / Location','Không có / N/A'+(S.locErr?' ('+S.locErr+')':'')]);
+  info.push(['Tên xưởng / Factory',S.info.xuong||'']);info.push(['Loại gỗ / Wood',woodEn(S.info.go)||'']);if(S.loc){info.push(['Vị trí / Location',S.loc.name||(S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5))])}else if(S.gps)info.push(['Vị trí / Location',S.gps]);else info.push(['Vị trí / Location','Không có / N/A'+(S.locErr?' ('+S.locErr+')':'')]);
   const H=150+info.length*44+30+tableH+30+150+(ph?phH+70:0)+70;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
@@ -324,6 +324,7 @@ $('exp').onclick=async()=>{
   const C=calc();if(!C.n){await ask('Chưa có số đo','<p>Hãy đọc hoặc gõ số đo trước khi xuất.</p>',[{t:'Đóng',v:null,main:1}]);return}
   stopMic();
   if(!S.loc){$('exp').textContent='Đang lấy vị trí…';await Promise.race([getLoc(),new Promise(r=>setTimeout(r,16000))]);$('exp').textContent='Xuất ảnh bảng'}
+  if(S.loc&&!S.loc.name)await Promise.race([geoName(),new Promise(r=>setTimeout(r,6000))]);
   const c=await draw();window.__out=c.toDataURL('image/jpeg',0.92);
   outBlob=await new Promise(r=>{try{c.toBlob(r,'image/jpeg',0.92)}catch(e){r(null)}});
   const t0=S.start||Date.now(),name=`do-van-${dstr(t0).split('/').reverse().join('-')}-${tstr(t0).replace(':','h')}.jpg`;
@@ -337,17 +338,18 @@ $('exp').onclick=async()=>{
 // ---------- vị trí ----------
 function showLoc(msg){$('linfo').style.color=S.loc?'':'var(--bad)';$('linfo').style.fontWeight=S.loc?'':'600';$('linfo').textContent=msg||(S.loc?'Vị trí: '+(S.loc.name?S.loc.name+' · ':'')+S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+' (±'+Math.round(S.loc.acc)+' m, lấy lúc '+tstr(S.loc.t)+')':'Vị trí: chưa có')}
 const SA=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+async function geoName(){if(!S.loc)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=vi&lat=${S.loc.lat}&lon=${S.loc.lon}`);
+      const j=await r.json(),a=j.address||{};
+      const parts=[a.village||a.suburb||a.quarter||a.town||a.hamlet||a.city_district,a.county,a.state||a.city].filter(Boolean);
+      const uniq=parts.filter((x,i)=>parts.indexOf(x)===i);
+      if(uniq.length&&S.loc){S.loc.name=uniq.join(', ');showLoc();save()}}catch(e){}}
 function getLoc(){return new Promise(done=>{
   if(!navigator.geolocation){S.locErr='Máy không hỗ trợ / not supported';showLoc('Máy không hỗ trợ lấy vị trí.');done();return}
   showLoc('Vị trí: đang lấy…');
   navigator.geolocation.getCurrentPosition(async p=>{
     S.loc={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now(),name:''};S.locErr='';showLoc();save();
     const tm=setTimeout(done,4000);
-    try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=vi&lat=${S.loc.lat}&lon=${S.loc.lon}`);
-      const j=await r.json(),a=j.address||{};
-      const parts=[a.village||a.suburb||a.quarter||a.town||a.hamlet||a.city_district,a.county,a.state||a.city].filter(Boolean);
-      const uniq=parts.filter((x,i)=>parts.indexOf(x)===i);
-      if(uniq.length&&S.loc){S.loc.name=uniq.join(', ');showLoc();save()}}catch(e){}
+    await geoName();
     clearTimeout(tm);done();
   },e=>{S.locErr=e.code===1?'chưa cho phép định vị / permission denied':'không lấy được / unavailable';done();if(SA){showLoc('Vị trí: iPhone đang chặn định vị khi mở từ biểu tượng ngoài màn hình (lỗi của iOS). Cách sửa: xóa biểu tượng, mở lại bằng Safari, Thêm vào MH chính và TẮT mục "Mở dưới dạng ứng dụng web".');return}showLoc(e.code===1?'Vị trí: anh chưa cho phép. Vào Cài đặt > Quyền riêng tư > Dịch vụ định vị > Safari để bật.':'Vị trí: chưa lấy được, bấm "Lấy lại vị trí".')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})})}
 $('locbtn').onclick=getLoc;
@@ -369,7 +371,7 @@ if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}on=tr
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261216-1545';
+const APPV='20261216-1610';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
