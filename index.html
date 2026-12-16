@@ -27,7 +27,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid v
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 button{font:inherit;font-weight:600;font-size:16px;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;width:100%;min-height:54px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}.gopick{line-height:1.2;padding:6px 8px}.gopick small{font-weight:400;color:var(--mute)}.gopick.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,var(--card))}
 #live{position:sticky;top:0;z-index:5;background:var(--card);border:2px solid var(--acc)}
 .now{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #next{font-size:20px;font-weight:800}
@@ -69,9 +69,9 @@ dialog::backdrop{background:#0008}
 <main>
   <section>
     <h2>Thông tin lần đo</h2>
-    <div class="two">
+    <div>
       <div><label for="xuong">Tên xưởng</label><input id="xuong" list="l-xuong" autocomplete="off" autocapitalize="words"></div>
-      <div><label for="go">Loại gỗ</label><input id="go" list="l-go" autocomplete="off" autocapitalize="words"><small class="note" id="goen"></small></div>
+      <div><label for="go">Loại gỗ</label><input id="go" list="l-go" autocomplete="off" autocapitalize="words"><div class="row" style="margin-top:6px"><button type="button" class="gopick" data-v="Bạch Đàn">Bạch đàn<br><small>Eucalyptus</small></button><button type="button" class="gopick" data-v="Keo">Keo<br><small>Acacia</small></button></div><small class="note" id="goen"></small></div>
     </div>
     <p class="note" id="tinfo">Ngày giờ tự lấy theo điện thoại khi anh đọc số đầu tiên.</p>
     <p class="note" id="linfo">Vị trí: đang chờ…</p>
@@ -113,7 +113,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:00</p>
+  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:05</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -253,12 +253,13 @@ function woodEn(v){if(!v)return '';const words=v.trim().split(/\s+/),out=[];let 
   while(i<words.length){let m=null;for(const [vi,en] of WOOD){const n=vi.split(' ').length;if(nd(words.slice(i,i+n).join(' '))===vi){m=[n,en];break}}
     if(m){out.push(m[1]);i+=m[0];hit=true}else{out.push(words[i]);i++}}
   return hit?out.join(' '):v}
-const showGo=()=>{const e=woodEn(S.info.go);$('goen').textContent=S.info.go?(e!==S.info.go?'Tiếng Anh khi xuất: '+e:'Chưa có tên tiếng Anh, sẽ giữ nguyên khi xuất'):''};
+const showGo=()=>{document.querySelectorAll('.gopick').forEach(x=>x.classList.toggle('on',x.dataset.v===S.info.go));const e=woodEn(S.info.go);$('goen').textContent=S.info.go?(e!==S.info.go?'Tiếng Anh khi xuất: '+e:'Chưa có tên tiếng Anh, sẽ giữ nguyên khi xuất'):''};
 F.forEach(k=>{$(k).value=S.info[k]||'';$(k).addEventListener('input',()=>{const el=$(k);S.info[k]=cap(el.value);if(k==='go')showGo();save()});
   $(k).addEventListener('blur',()=>{const el=$(k),c=cap(el.value);if(c!==el.value)el.value=c;S.info[k]=c;save()});
   $(k).addEventListener('change',()=>{const v=cap($(k).value.trim());if(v){const l=S.lists[k].filter(x=>x!==v);l.unshift(v);S.lists[k]=l.slice(0,15);fillLists();save()}})});
 function fillLists(){['xuong','go'].forEach(k=>{$('l-'+k).innerHTML=S.lists[k].map(v=>`<option value="${esc(v)}">`).join('')})}
 fillLists();showGo();
+document.querySelectorAll('.gopick').forEach(x=>x.onclick=()=>{$('go').value=x.dataset.v;S.info.go=x.dataset.v;showGo();save()});
 
 // ---------- ảnh ----------
 function exif(buf){try{const d=new DataView(buf);if(d.getUint16(0)!==0xFFD8)return null;let o=2;
