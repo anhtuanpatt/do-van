@@ -69,8 +69,8 @@ dialog::backdrop{background:#0008}
   <section>
     <h2>Thông tin lần đo</h2>
     <div class="two">
-      <div><label for="xuong">Tên xưởng</label><input id="xuong" list="l-xuong" autocomplete="off"></div>
-      <div><label for="go">Loại gỗ</label><input id="go" list="l-go" autocomplete="off"></div>
+      <div><label for="xuong">Tên xưởng</label><input id="xuong" list="l-xuong" autocomplete="off" autocapitalize="words"></div>
+      <div><label for="go">Loại gỗ</label><input id="go" list="l-go" autocomplete="off" autocapitalize="words"><small class="note" id="goen"></small></div>
     </div>
     <p class="note" id="tinfo">Ngày giờ tự lấy theo điện thoại khi anh đọc số đầu tiên.</p>
     <p class="note" id="linfo">Vị trí: đang chờ…</p>
@@ -244,10 +244,18 @@ $('newm').onclick=async()=>{const v=await ask('Bắt đầu lần đo mới?','<
 
 // ---------- thông tin ----------
 const F=['xuong','go'];
-F.forEach(k=>{$(k).value=S.info[k]||'';$(k).addEventListener('input',()=>{S.info[k]=$(k).value;save()});
+const cap=v=>v.replace(/(^|\s)(\p{Ll})/gu,(m,a,b)=>a+b.toLocaleUpperCase('vi'));
+const WOOD=[['keo lai','Hybrid Acacia'],['keo tai tuong','Acacia mangium'],['keo la tram','Acacia auriculiformis'],['keo','Acacia'],['bach dan','Eucalyptus'],['cao su','Rubberwood'],['bach duong','Birch'],['duong','Poplar'],['thong','Pine'],['bo de','Styrax'],['xoan','Melia'],['tram','Melaleuca'],['sau','Dracontomelon'],['mo','Manglietia'],['soi','Oak'],['lim','Ironwood'],['tre','Bamboo'],['xa cu','Khaya'],['dieu','Cashew wood'],['go tap','Mixed hardwood'],['tap','Mixed hardwood'],['loai','Grade']];
+const nd=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
+function woodEn(v){if(!v)return '';const words=v.trim().split(/\s+/),out=[];let i=0,hit=false;
+  while(i<words.length){let m=null;for(const [vi,en] of WOOD){const n=vi.split(' ').length;if(nd(words.slice(i,i+n).join(' '))===vi){m=[n,en];break}}
+    if(m){out.push(m[1]);i+=m[0];hit=true}else{out.push(words[i]);i++}}
+  return hit?out.join(' '):v}
+const showGo=()=>{const e=woodEn(S.info.go);$('goen').textContent=S.info.go?(e!==S.info.go?'Tiếng Anh khi xuất: '+e:'Chưa có tên tiếng Anh, sẽ giữ nguyên khi xuất'):''};
+F.forEach(k=>{$(k).value=S.info[k]||'';$(k).addEventListener('input',()=>{const el=$(k),c=cap(el.value);if(c!==el.value){const p=el.selectionStart;el.value=c;try{el.setSelectionRange(p,p)}catch(e){}}S.info[k]=el.value;if(k==='go')showGo();save()});
   $(k).addEventListener('change',()=>{const v=$(k).value.trim();if(v){const l=S.lists[k].filter(x=>x!==v);l.unshift(v);S.lists[k]=l.slice(0,15);fillLists();save()}})});
 function fillLists(){['xuong','go'].forEach(k=>{$('l-'+k).innerHTML=S.lists[k].map(v=>`<option value="${esc(v)}">`).join('')})}
-fillLists();
+fillLists();showGo();
 
 // ---------- ảnh ----------
 function exif(buf){try{const d=new DataView(buf);if(d.getUint16(0)!==0xFFD8)return null;let o=2;
@@ -283,7 +291,7 @@ async function draw(){
   const rowH=50,tableH=(np+2)*rowH,phH=ph?Math.round((W-2*M)*ph.height/ph.width):0;
   const info=[];const st=S.start||Date.now(),en=S.last||st;
   info.push(['Ngày đo / Date',dstr(st)+'   ·   Giờ / Time: '+tstr(st)+(tstr(en)!==tstr(st)?' – '+tstr(en):'')]);
-  info.push(['Tên xưởng / Factory',S.info.xuong||'']);info.push(['Loại gỗ / Wood',S.info.go||'']);if(S.loc){if(S.loc.name)info.push(['Vị trí / Location',S.loc.name]);info.push(['Tọa độ / GPS',S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+'  (±'+Math.round(S.loc.acc)+' m)'])}else if(S.gps)info.push(['Tọa độ / GPS (ảnh)',S.gps]);else info.push(['Vị trí / Location','Không có / N/A'+(S.locErr?' ('+S.locErr+')':'')]);
+  info.push(['Tên xưởng / Factory',S.info.xuong||'']);info.push(['Loại gỗ / Wood',woodEn(S.info.go)||'']);if(S.loc){if(S.loc.name)info.push(['Vị trí / Location',S.loc.name]);info.push(['Tọa độ / GPS',S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+'  (±'+Math.round(S.loc.acc)+' m)'])}else if(S.gps)info.push(['Tọa độ / GPS (ảnh)',S.gps]);else info.push(['Vị trí / Location','Không có / N/A'+(S.locErr?' ('+S.locErr+')':'')]);
   const H=150+info.length*44+30+tableH+30+150+(ph?phH+70:0)+70;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
