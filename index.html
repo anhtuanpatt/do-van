@@ -113,7 +113,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:05</p>
+  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:10</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -369,6 +369,12 @@ function startRec(){
   rec.start()}
 if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}on=true;$('mic').textContent='Đang nghe… bấm để dừng';$('mic').style.background='#d62828';try{startRec()}catch(e){stopMic()}}}
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
+
+// ---------- tự cập nhật ----------
+const APPV='20261216-1410';
+async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
+  if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
+checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
 
 render();
 }
