@@ -7,7 +7,7 @@
 <meta name="description" content="Công cụ ghi số đo độ dày ván bóc trên điện thoại: đọc số bằng micro bàn phím, số tự điền vào bảng theo tấm và điểm, tự cộng từng cột và tính độ dày trung bình. Xuất bảng thành ảnh kèm ngày giờ, tên xưởng, loại gỗ, địa điểm và ảnh hiện trường để gửi đi. Giống sổ đo ghi tay nhưng tự tính.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Đo ván">
-<link rel="apple-touch-icon" href="icon.png?v=3">
+<link rel="apple-touch-icon" href="icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -284,11 +284,12 @@ async function draw(){
   const info=[];const st=S.start||Date.now(),en=S.last||st;
   info.push(['Ngày đo',dstr(st)+'   ·   Giờ: '+tstr(st)+(tstr(en)!==tstr(st)?' – '+tstr(en):'')]);
   info.push(['Tên xưởng',S.info.xuong||'']);info.push(['Loại gỗ',S.info.go||'']);if(S.loc){if(S.loc.name)info.push(['Vị trí',S.loc.name]);info.push(['Tọa độ',S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+'  (sai số ±'+Math.round(S.loc.acc)+' m)'])}else if(S.gps)info.push(['Tọa độ (từ ảnh)',S.gps]);
-  const H=110+info.length*44+30+tableH+30+150+(ph?phH+70:0)+70;
+  const H=150+info.length*44+30+tableH+30+150+(ph?phH+70:0)+70;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
-  g.fillStyle='#2a2017';g.fillRect(0,0,W,90);g.fillStyle='#fff';g.font=`800 38px ${FF}`;g.textBaseline='middle';g.fillText('BẢNG ĐO ĐỘ DÀY VÁN',M,47);
-  let y=125;g.textBaseline='alphabetic';
+  g.fillStyle='#ff6a00';g.fillRect(0,0,W,58);g.fillStyle='#fff';g.font=`800 30px ${FF}`;g.textBaseline='middle';g.fillText('C&D IMPORT EXPORT CO., LTD',M,31);
+  g.fillStyle='#2a2017';g.fillRect(0,58,W,72);g.fillStyle='#fff';g.font=`800 38px ${FF}`;g.fillText('BẢNG ĐO ĐỘ DÀY VÁN',M,96);
+  let y=165;g.textBaseline='alphabetic';
   for(const [k,v] of info){g.fillStyle='#6b6256';g.font=`400 26px ${FF}`;g.fillText(k+':',M,y);g.fillStyle='#1d1812';let fs=28;g.font=`600 ${fs}px ${FF}`;const tx=v||'..................';while(fs>18&&g.measureText(tx).width>W-2*M-220){fs--;g.font=`600 ${fs}px ${FF}`}g.fillText(tx,M+220,y);y+=44}
   y+=10;
   const cw0=90,cw=(W-2*M-cw0)/ns;g.textAlign='center';g.textBaseline='middle';
