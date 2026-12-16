@@ -32,6 +32,7 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-size:1
 .now{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #next{font-size:20px;font-weight:800}
 #last{font-size:15px;color:var(--mute)}#last b{font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums}
+#xuong,#go{text-transform:capitalize}
 #say{min-height:64px;max-height:96px;resize:vertical;margin-top:8px;font-size:18px}
 .hint{font-size:14px;color:var(--mute);margin:6px 0 0}
 .prog{height:8px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);width:0}
@@ -112,6 +113,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
+  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:00</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -252,8 +254,9 @@ function woodEn(v){if(!v)return '';const words=v.trim().split(/\s+/),out=[];let 
     if(m){out.push(m[1]);i+=m[0];hit=true}else{out.push(words[i]);i++}}
   return hit?out.join(' '):v}
 const showGo=()=>{const e=woodEn(S.info.go);$('goen').textContent=S.info.go?(e!==S.info.go?'Tiếng Anh khi xuất: '+e:'Chưa có tên tiếng Anh, sẽ giữ nguyên khi xuất'):''};
-F.forEach(k=>{$(k).value=S.info[k]||'';$(k).addEventListener('input',()=>{const el=$(k),c=cap(el.value);if(c!==el.value){const p=el.selectionStart;el.value=c;try{el.setSelectionRange(p,p)}catch(e){}}S.info[k]=el.value;if(k==='go')showGo();save()});
-  $(k).addEventListener('change',()=>{const v=$(k).value.trim();if(v){const l=S.lists[k].filter(x=>x!==v);l.unshift(v);S.lists[k]=l.slice(0,15);fillLists();save()}})});
+F.forEach(k=>{$(k).value=S.info[k]||'';$(k).addEventListener('input',()=>{const el=$(k);S.info[k]=cap(el.value);if(k==='go')showGo();save()});
+  $(k).addEventListener('blur',()=>{const el=$(k),c=cap(el.value);if(c!==el.value)el.value=c;S.info[k]=c;save()});
+  $(k).addEventListener('change',()=>{const v=cap($(k).value.trim());if(v){const l=S.lists[k].filter(x=>x!==v);l.unshift(v);S.lists[k]=l.slice(0,15);fillLists();save()}})});
 function fillLists(){['xuong','go'].forEach(k=>{$('l-'+k).innerHTML=S.lists[k].map(v=>`<option value="${esc(v)}">`).join('')})}
 fillLists();showGo();
 
