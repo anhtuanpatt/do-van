@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đo độ dày ván</title>
 <meta name="description" content="Công cụ ghi số đo độ dày ván bóc trên điện thoại: đọc số bằng micro bàn phím, số tự điền vào bảng theo tấm và điểm, tự cộng từng cột và tính độ dày trung bình. Xuất bảng thành ảnh kèm ngày giờ, tên xưởng, loại gỗ, địa điểm và ảnh hiện trường để gửi đi. Giống sổ đo ghi tay nhưng tự tính.">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Đo ván">
 <link rel="apple-touch-icon" href="icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -113,7 +112,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:35</p>
+  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 15:45</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -337,6 +336,7 @@ $('exp').onclick=async()=>{
 
 // ---------- vị trí ----------
 function showLoc(msg){$('linfo').style.color=S.loc?'':'var(--bad)';$('linfo').style.fontWeight=S.loc?'':'600';$('linfo').textContent=msg||(S.loc?'Vị trí: '+(S.loc.name?S.loc.name+' · ':'')+S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+' (±'+Math.round(S.loc.acc)+' m, lấy lúc '+tstr(S.loc.t)+')':'Vị trí: chưa có')}
+const SA=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 function getLoc(){return new Promise(done=>{
   if(!navigator.geolocation){S.locErr='Máy không hỗ trợ / not supported';showLoc('Máy không hỗ trợ lấy vị trí.');done();return}
   showLoc('Vị trí: đang lấy…');
@@ -349,7 +349,7 @@ function getLoc(){return new Promise(done=>{
       const uniq=parts.filter((x,i)=>parts.indexOf(x)===i);
       if(uniq.length&&S.loc){S.loc.name=uniq.join(', ');showLoc();save()}}catch(e){}
     clearTimeout(tm);done();
-  },e=>{S.locErr=e.code===1?'chưa cho phép định vị / permission denied':'không lấy được / unavailable';done();showLoc(e.code===1?'Vị trí: anh chưa cho phép. Vào Cài đặt > Quyền riêng tư > Dịch vụ định vị > Safari để bật.':'Vị trí: chưa lấy được, bấm "Lấy lại vị trí".')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})})}
+  },e=>{S.locErr=e.code===1?'chưa cho phép định vị / permission denied':'không lấy được / unavailable';done();if(SA){showLoc('Vị trí: iPhone đang chặn định vị khi mở từ biểu tượng ngoài màn hình (lỗi của iOS). Cách sửa: xóa biểu tượng, mở lại bằng Safari, Thêm vào MH chính và TẮT mục "Mở dưới dạng ứng dụng web".');return}showLoc(e.code===1?'Vị trí: anh chưa cho phép. Vào Cài đặt > Quyền riêng tư > Dịch vụ định vị > Safari để bật.':'Vị trí: chưa lấy được, bấm "Lấy lại vị trí".')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})})}
 $('locbtn').onclick=getLoc;
 showLoc();if(!S.loc)getLoc();
 
@@ -369,7 +369,7 @@ if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}on=tr
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261216-1435';
+const APPV='20261216-1545';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
