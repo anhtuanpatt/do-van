@@ -201,7 +201,7 @@ function calc(){
 const dec=(a,k)=>(Math.round(a*10**k+1e-9)/10**k).toLocaleString('vi-VN',{minimumFractionDigits:k,maximumFractionDigits:k});
 const mm=a=>a===null?'—':dec(a,3)+' mm';
 const v2=v=>dec(v/100,2),ca=(C,i)=>C.cn[i]?dec(C.cs[i]/C.cn[i]/100,3):'';
-const sumLine=C=>{const full=C.cn.every(n=>n===S.set.np);if(full){const t=C.cs.reduce((a,s,i)=>a+s/C.cn[i]/100,0);return `Cộng các tổng: ${dec(t,3)}  ÷ ${S.set.ns}`}return `Đã đo ${C.n} điểm`};
+const sumLine=C=>{const full=C.cn.every(n=>n===S.set.np);if(full){const t=C.cs.reduce((a,s,i)=>a+s/C.cn[i]/100,0);return `Cộng các tổng / Sum of column averages: ${dec(t,3)} ÷ ${S.set.ns}`}return `Đã đo / Points measured: ${C.n}`};
 function render(){
   const r=parse(S.text,S.set.nd);R={vals:mark(r.vals),pending:r.pending};
   const C=calc(),{ns,np}=S.set,cur=C.n<ns*np?pos(C.n):null;
@@ -282,15 +282,15 @@ async function draw(){
   let ph=null;if(S.photo){ph=new Image();await new Promise(r=>{ph.onload=r;ph.onerror=r;ph.src=S.photo});if(!ph.width)ph=null}
   const rowH=50,tableH=(np+2)*rowH,phH=ph?Math.round((W-2*M)*ph.height/ph.width):0;
   const info=[];const st=S.start||Date.now(),en=S.last||st;
-  info.push(['Ngày đo',dstr(st)+'   ·   Giờ: '+tstr(st)+(tstr(en)!==tstr(st)?' – '+tstr(en):'')]);
-  info.push(['Tên xưởng',S.info.xuong||'']);info.push(['Loại gỗ',S.info.go||'']);if(S.loc){if(S.loc.name)info.push(['Vị trí',S.loc.name]);info.push(['Tọa độ',S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+'  (sai số ±'+Math.round(S.loc.acc)+' m)'])}else if(S.gps)info.push(['Tọa độ (từ ảnh)',S.gps]);
+  info.push(['Ngày đo / Date',dstr(st)+'   ·   Giờ / Time: '+tstr(st)+(tstr(en)!==tstr(st)?' – '+tstr(en):'')]);
+  info.push(['Tên xưởng / Factory',S.info.xuong||'']);info.push(['Loại gỗ / Wood',S.info.go||'']);if(S.loc){if(S.loc.name)info.push(['Vị trí / Location',S.loc.name]);info.push(['Tọa độ / GPS',S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+'  (±'+Math.round(S.loc.acc)+' m)'])}else if(S.gps)info.push(['Tọa độ / GPS (ảnh)',S.gps]);else info.push(['Vị trí / Location','Không có / N/A'+(S.locErr?' ('+S.locErr+')':'')]);
   const H=150+info.length*44+30+tableH+30+150+(ph?phH+70:0)+70;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
   g.fillStyle='#ff6a00';g.fillRect(0,0,W,58);g.fillStyle='#fff';g.font=`800 30px ${FF}`;g.textBaseline='middle';g.fillText('C&D IMPORT EXPORT CO., LTD',M,31);
-  g.fillStyle='#2a2017';g.fillRect(0,58,W,72);g.fillStyle='#fff';g.font=`800 38px ${FF}`;g.fillText('BẢNG ĐO ĐỘ DÀY VÁN',M,96);
+  g.fillStyle='#2a2017';g.fillRect(0,58,W,72);g.fillStyle='#fff';g.font=`800 38px ${FF}`;g.fillText('BẢNG ĐO ĐỘ DÀY VÁN',M,96);g.fillStyle='#ffb27a';g.font=`600 24px ${FF}`;g.textAlign='right';g.fillText('VENEER THICKNESS REPORT',W-M,98);g.textAlign='left';
   let y=165;g.textBaseline='alphabetic';
-  for(const [k,v] of info){g.fillStyle='#6b6256';g.font=`400 26px ${FF}`;g.fillText(k+':',M,y);g.fillStyle='#1d1812';let fs=28;g.font=`600 ${fs}px ${FF}`;const tx=v||'..................';while(fs>18&&g.measureText(tx).width>W-2*M-220){fs--;g.font=`600 ${fs}px ${FF}`}g.fillText(tx,M+220,y);y+=44}
+  for(const [k,v] of info){g.fillStyle='#6b6256';g.font=`400 26px ${FF}`;g.fillText(k+':',M,y);g.fillStyle='#1d1812';let fs=28;g.font=`600 ${fs}px ${FF}`;const tx=v||'..................';while(fs>18&&g.measureText(tx).width>W-2*M-300){fs--;g.font=`600 ${fs}px ${FF}`}g.fillText(tx,M+300,y);y+=44}
   y+=10;
   const cw0=90,cw=(W-2*M-cw0)/ns;g.textAlign='center';g.textBaseline='middle';
   const cell=(x,yy,w,txt,font,col,bg)=>{if(bg){g.fillStyle=bg;g.fillRect(x,yy,w,rowH)}g.strokeStyle='#b9ae9e';g.lineWidth=1.5;g.strokeRect(x,yy,w,rowH);if(txt!==''){g.fillStyle=col;g.font=font;g.fillText(txt,x+w/2,yy+rowH/2+1)}};
@@ -299,21 +299,22 @@ async function draw(){
   y+=rowH;
   for(let r=0;r<np;r++){cell(M,y,cw0,String(r+1),`600 24px ${FF}`,'#6b6256');
     for(let k=0;k<ns;k++){const x=C.grid[r][k];cell(M+cw0+k*cw,y,cw,x?v2(x.v):'',`400 27px ${FF}`,x&&x.bad?'#d62828':'#1d1812',x&&x.bad?'#fde2e2':null)}y+=rowH}
-  cell(M,y,cw0,'Tổng',`800 22px ${FF}`,'#1d1812','#f1ebe2');
+  cell(M,y,cw0,'',`800 22px ${FF}`,'#1d1812','#f1ebe2');g.fillStyle='#1d1812';g.font=`800 19px ${FF}`;g.fillText('Tổng',M+cw0/2,y+17);g.font=`600 14px ${FF}`;g.fillText('Avg.',M+cw0/2,y+37);
   for(let k=0;k<ns;k++)cell(M+cw0+k*cw,y,cw,ca(C,k),`800 26px ${FF}`,'#1d1812','#f1ebe2');
   y+=rowH+30;g.textAlign='left';g.textBaseline='alphabetic';
   g.fillStyle='#fff1e6';g.fillRect(M,y,W-2*M,130);g.fillStyle='#ff6a00';g.fillRect(M,y,8,130);
   g.fillStyle='#1d1812';g.font=`400 26px ${FF}`;g.fillText(sumLine(C),M+30,y+45);
-  g.font=`800 46px ${FF}`;g.fillText('Trung bình: '+mm(C.avg),M+30,y+105);
+  g.font=`800 46px ${FF}`;g.fillText('Trung bình / Average: '+mm(C.avg),M+30,y+105);
   y+=150;
-  if(ph){g.drawImage(ph,M,y,W-2*M,phH);y+=phH+12;g.fillStyle='#6b6256';g.font=`400 22px ${FF}`;g.fillText('Ảnh hiện trường'+(S.phmeta?' · '+S.phmeta:''),M,y+24);y+=58}
-  g.fillStyle='#9a8f80';g.font=`400 20px ${FF}`;g.fillText('Đơn vị: mm. Xuất lúc '+tstr(Date.now())+' '+dstr(Date.now()),M,H-30);
+  if(ph){g.drawImage(ph,M,y,W-2*M,phH);y+=phH+12;g.fillStyle='#6b6256';g.font=`400 22px ${FF}`;g.fillText('Ảnh hiện trường / Site photo'+(S.phmeta?' · '+S.phmeta:''),M,y+24);y+=58}
+  g.fillStyle='#9a8f80';g.font=`400 20px ${FF}`;g.fillText('Đơn vị / Unit: mm  ·  Xuất lúc / Exported: '+tstr(Date.now())+' '+dstr(Date.now()),M,H-30);
   return c}
 let outBlob=null;
 const obs=new MutationObserver(()=>{const im=$('outimg');if(im&&!im.src&&window.__out)im.src=window.__out});obs.observe($('dlgb'),{childList:true});
 $('exp').onclick=async()=>{
   const C=calc();if(!C.n){await ask('Chưa có số đo','<p>Hãy đọc hoặc gõ số đo trước khi xuất.</p>',[{t:'Đóng',v:null,main:1}]);return}
   stopMic();
+  if(!S.loc){$('exp').textContent='Đang lấy vị trí…';await Promise.race([getLoc(),new Promise(r=>setTimeout(r,16000))]);$('exp').textContent='Xuất ảnh bảng'}
   const c=await draw();window.__out=c.toDataURL('image/jpeg',0.92);
   outBlob=await new Promise(r=>{try{c.toBlob(r,'image/jpeg',0.92)}catch(e){r(null)}});
   const t0=S.start||Date.now(),name=`do-van-${dstr(t0).split('/').reverse().join('-')}-${tstr(t0).replace(':','h')}.jpg`;
@@ -325,18 +326,20 @@ $('exp').onclick=async()=>{
   if(v==='sh'){try{await navigator.share({files:[file]})}catch(e){}}};
 
 // ---------- vị trí ----------
-function showLoc(msg){$('linfo').textContent=msg||(S.loc?'Vị trí: '+(S.loc.name?S.loc.name+' · ':'')+S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+' (±'+Math.round(S.loc.acc)+' m, lấy lúc '+tstr(S.loc.t)+')':'Vị trí: chưa có')}
-function getLoc(){
-  if(!navigator.geolocation){showLoc('Máy không hỗ trợ lấy vị trí.');return}
+function showLoc(msg){$('linfo').style.color=S.loc?'':'var(--bad)';$('linfo').style.fontWeight=S.loc?'':'600';$('linfo').textContent=msg||(S.loc?'Vị trí: '+(S.loc.name?S.loc.name+' · ':'')+S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5)+' (±'+Math.round(S.loc.acc)+' m, lấy lúc '+tstr(S.loc.t)+')':'Vị trí: chưa có')}
+function getLoc(){return new Promise(done=>{
+  if(!navigator.geolocation){S.locErr='Máy không hỗ trợ / not supported';showLoc('Máy không hỗ trợ lấy vị trí.');done();return}
   showLoc('Vị trí: đang lấy…');
   navigator.geolocation.getCurrentPosition(async p=>{
-    S.loc={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now(),name:''};showLoc();save();
+    S.loc={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now(),name:''};S.locErr='';showLoc();save();
+    const tm=setTimeout(done,4000);
     try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=vi&lat=${S.loc.lat}&lon=${S.loc.lon}`);
       const j=await r.json(),a=j.address||{};
       const parts=[a.village||a.suburb||a.quarter||a.town||a.hamlet||a.city_district,a.county,a.state||a.city].filter(Boolean);
       const uniq=parts.filter((x,i)=>parts.indexOf(x)===i);
       if(uniq.length&&S.loc){S.loc.name=uniq.join(', ');showLoc();save()}}catch(e){}
-  },e=>{showLoc(e.code===1?'Vị trí: anh chưa cho phép. Vào Cài đặt > Quyền riêng tư > Dịch vụ định vị > Safari để bật.':'Vị trí: chưa lấy được, bấm "Lấy lại vị trí".')},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})}
+    clearTimeout(tm);done();
+  },e=>{S.locErr=e.code===1?'chưa cho phép định vị / permission denied':'không lấy được / unavailable';done();showLoc(e.code===1?'Vị trí: anh chưa cho phép. Vào Cài đặt > Quyền riêng tư > Dịch vụ định vị > Safari để bật.':'Vị trí: chưa lấy được, bấm "Lấy lại vị trí".')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})})}
 $('locbtn').onclick=getLoc;
 showLoc();if(!S.loc)getLoc();
 
