@@ -112,7 +112,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 16:10</p>
+  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 16:15</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -288,7 +288,7 @@ async function draw(){
   const rowH=50,tableH=(np+2)*rowH,phH=ph?Math.round((W-2*M)*ph.height/ph.width):0;
   const info=[];const st=S.start||Date.now(),en=S.last||st;
   info.push(['Ngày đo / Date',dstr(st)+'   ·   Giờ / Time: '+tstr(st)+(tstr(en)!==tstr(st)?' – '+tstr(en):'')]);
-  info.push(['Tên xưởng / Factory',S.info.xuong||'']);info.push(['Loại gỗ / Wood',woodEn(S.info.go)||'']);if(S.loc){info.push(['Vị trí / Location',S.loc.name||(S.loc.lat.toFixed(5)+', '+S.loc.lon.toFixed(5))])}else if(S.gps)info.push(['Vị trí / Location',S.gps]);else info.push(['Vị trí / Location','Không có / N/A'+(S.locErr?' ('+S.locErr+')':'')]);
+  info.push(['Tên xưởng / Factory',S.info.xuong||'']);info.push(['Loại gỗ / Wood',woodEn(S.info.go)||'']);if(S.loc||S.gps){info.push(['Vị trí / Location',S.loc&&S.loc.name||''])}else info.push(['Vị trí / Location','Không có / N/A'+(S.locErr?' ('+S.locErr+')':'')]);
   const H=150+info.length*44+30+tableH+30+150+(ph?phH+70:0)+70;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
@@ -371,7 +371,7 @@ if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}on=tr
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261216-1610';
+const APPV='20261216-1615';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
