@@ -113,7 +113,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:10</p>
+  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 14:20</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -164,7 +164,7 @@ function parse(text,N){
   const ev=[];let ws=[];
   const flushW=()=>{if(ws.length){ev.push(...phrase(ws));ws=[]}};
   for(const t of toks){
-    if(/^\d{1,2}[.,]\d+$/.test(t)){flushW();ev.push({t:'dec',v:parseFloat(t.replace(',','.'))});continue}
+    if(/^\d{1,2}[.,]\d+$/.test(t)){flushW();const [ip,fp]=t.split(/[.,]/);ev.push({t:'n',s:ip+(fp.length===1?fp+'0':fp)});continue}
     if(/^\d+$/.test(t)){flushW();ev.push({t:'n',s:t});continue}
     if(NW.has(t)){ws.push(t);continue}
     if(/^[,;!?.]$/.test(t)){flushW();continue}
@@ -175,14 +175,8 @@ function parse(text,N){
   const push=(s,bad)=>out.push({v:parseInt(s,10),bad:!!bad});
   for(const e of ev){
     if(e.t==='del'){if(buf)buf='';else out.pop();continue}
-    if(e.t==='dec'){if(buf){push(buf,1);buf=''}push(String(Math.round(e.v*100)));continue}
-    const s=e.s;
-    if(buf.length+s.length<=N){buf+=s;if(buf.length===N){push(buf);buf=''}continue}
-    if(buf){push(buf,1);buf=''}
-    if(s.length===N)push(s);
-    else if(s.length>N&&s.length%N===0)for(let k=0;k<s.length;k+=N)push(s.slice(k,k+N));
-    else if(s.length<N)buf=s;
-    else push(s,1);
+    const t=e.t==='dec'?String(Math.round(e.v*100)).padStart(N,'0'):e.s;
+    buf+=t;while(buf.length>=N){const c=buf.slice(0,N);buf=buf.slice(N);push(c,N===3&&(c[0]!=='1'&&c[0]!=='2'))}
   }
   return {vals:out,pending:buf}}
 
@@ -371,7 +365,7 @@ if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}on=tr
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261216-1410';
+const APPV='20261216-1420';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
