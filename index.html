@@ -114,7 +114,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 18/12 lúc 10:45</p>
+  <p class="note" style="text-align:center">Phiên bản 18/12 lúc 11:20</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -167,7 +167,7 @@ function parse(text,N){
   const flushW=()=>{if(ws.length){ev.push(...phrase(ws));ws=[]}};
   for(const t of toks){
     if(/^\d{1,2}[.,]\d+$/.test(t)){flushW();const [ip,fp]=t.split(/[.,]/);ev.push({t:'n',s:ip+(fp.length===1?fp+'0':fp)});continue}
-    if(/^\d+$/.test(t)){flushW();ev.push({t:'n',s:t});continue}
+    if(/^\d+$/.test(t)){flushW();ev.push({t:'n',s:/^[12]00\d$/.test(t)?t[0]+'0'+t[3]:t});continue}
     if(NW.has(t)){ws.push(t);continue}
     if(/^[,;!?.]$/.test(t)){flushW();continue}
     flushW();if(DEL.has(strip(t)))ev.push({t:'del'});
@@ -390,7 +390,7 @@ if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}if(fu
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261218-1045';
+const APPV='20261218-1120';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
