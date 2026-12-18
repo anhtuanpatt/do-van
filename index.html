@@ -6,6 +6,8 @@
 <title>Đo độ dày ván</title>
 <meta name="description" content="Công cụ ghi số đo độ dày ván bóc trên điện thoại: đọc số bằng micro bàn phím, số tự điền vào bảng theo tấm và điểm, tự cộng từng cột và tính độ dày trung bình. Xuất bảng thành ảnh kèm ngày giờ, tên xưởng, loại gỗ, địa điểm và ảnh hiện trường để gửi đi. Giống sổ đo ghi tay nhưng tự tính.">
 <meta name="apple-mobile-web-app-title" content="Đo ván">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
@@ -112,7 +114,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 16/12 lúc 16:15</p>
+  <p class="note" style="text-align:center">Phiên bản 18/12 lúc 10:45</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -133,7 +135,7 @@ const fmt=n=>n.toLocaleString('vi-VN');
 
 // ---------- đọc số từ chữ ----------
 const D={'không':0,'một':1,'mốt':1,'hai':2,'ba':3,'bốn':4,'tư':4,'năm':5,'lăm':5,'nhăm':5,'sáu':6,'bảy':7,'bẩy':7,'tám':8,'chín':9};
-const NW=new Set([...Object.keys(D),'mười','mươi','trăm','linh','lẻ','phẩy','phảy','chấm']);
+const NW=new Set([...Object.keys(D),'mười','mươi','trăm','linh','lẻ','lẽ','phẩy','phảy','chấm']);
 const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 const DEL=new Set(['xoa','sai','bo']);
 function phrase(ws){ // mảng từ số -> danh sách sự kiện
@@ -143,7 +145,7 @@ function phrase(ws){ // mảng từ số -> danh sách sự kiện
     const l=L.pop(),rw=ws.slice(pi+1),plain=!rw.some(w=>w==='trăm'||w==='mươi'||w==='mười');let r=R.shift();if(plain&&r){r={s:[r,...R].map(x=>x.s).join('')};R.length=0}ev.push(...L);
     if(l&&r)ev.push({t:'dec',v:parseFloat(l.s+'.'+r.s)});else{if(l)ev.push(l);if(r)ev.push(r)}
     ev.push(...R);return ev}
-  if(!ws.some(w=>w==='trăm'||w==='mươi'||w==='mười')){for(const w of ws)if(w in D)ev.push({t:'n',s:String(D[w])});return ev}
+  if(!ws.some(w=>w==='trăm'||w==='mươi'||w==='mười')){for(const w of ws){if(w in D)ev.push({t:'n',s:String(D[w])});else if(w==='lẻ'||w==='linh'||w==='lẽ')ev.push({t:'n',s:'0'})}return ev}
   let i=0;const dg=()=>(i<ws.length&&ws[i] in D)?D[ws[i]]:null;
   while(i<ws.length){
     let v=0,got=false,d=dg();
@@ -155,6 +157,7 @@ function phrase(ws){ // mảng từ số -> danh sách sự kiện
     if(ws[i]==='mười'){i++;v=10;const o=dg();if(o!==null&&ws[i+1]!=='trăm'&&ws[i+1]!=='mươi'){v+=o;i++}ev.push({t:'n',s:String(v)});continue}
     if(d!==null&&ws[i+1]==='mươi'){i+=2;v=d*10;const o=dg();if(o!==null&&ws[i+1]!=='trăm'&&ws[i+1]!=='mươi'){v+=o;i++}ev.push({t:'n',s:String(v)});continue}
     if(d!==null){ev.push({t:'n',s:String(d)});i++;continue}
+    if(ws[i]==='lẻ'||ws[i]==='linh'||ws[i]==='lẽ')ev.push({t:'n',s:'0'});
     i++;
   }
   return ev}
@@ -357,21 +360,37 @@ showLoc();if(!S.loc)getLoc();
 
 // ---------- micro ----------
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,on=false,base='',skip=0,lastLen=0;
-function stopMic(){on=false;if(rec)try{rec.stop()}catch(e){}$('mic').textContent='Bấm để đọc số';$('mic').style.background=''}
+const AND=/Android/i.test(navigator.userAgent);
+let rec=null,on=false,alive=false,base='',skip=0,lastLen=0,lastAct=0,wd=null;
+const CMD=/(^|\s)(dừng lại|dừng|xong)(?=\s|$|[.,!?])/i;
+function micUI(st){const b=$('mic');if(st==='off'){b.textContent='Bấm để đọc số';b.style.background=''}
+  else if(st==='on'){b.textContent='Đang nghe… nói "xong" hoặc bấm để dừng';b.style.background='#1f8a4c'}
+  else{b.textContent='Đang bật lại micro…';b.style.background='#d4a000'}}
+function stopMic(msg){on=false;alive=false;clearInterval(wd);if(rec){rec.onend=null;rec.onresult=null;try{rec.stop()}catch(e){}}rec=null;micUI('off');if(msg)$('heard').textContent=msg}
+function full(){return R.vals.length>=S.set.ns*S.set.np}
 function startRec(){
-  rec=new SR();rec.lang='vi-VN';rec.continuous=true;rec.interimResults=true;
+  if(!on)return;
+  const r=new SR();rec=r;r.lang='vi-VN';r.continuous=!AND;r.interimResults=true;r.maxAlternatives=1;
   base=S.text&&!/\s$/.test(S.text)?S.text+' ':S.text;skip=0;lastLen=0;
-  rec.onresult=e=>{let t='';lastLen=e.results.length;for(let k=skip;k<e.results.length;k++)t+=e.results[k][0].transcript+' ';
-    S.text=base+t;say.value=S.text;$('heard').textContent='Nghe được: '+t.trim().slice(-60);say.dispatchEvent(new Event('input'))};
-  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){on=false;$('heard').textContent='Máy chưa cho dùng micro. Vào Cài đặt > Safari > Micro để cho phép, hoặc dùng micro trên bàn phím.';stopMic()}};
-  rec.onend=()=>{if(on){setTimeout(()=>{if(on)try{startRec()}catch(e){stopMic()}},200)}};
-  rec.start()}
-if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}on=true;$('mic').textContent='Đang nghe… bấm để dừng';$('mic').style.background='#d62828';try{startRec()}catch(e){stopMic()}}}
+  r.onstart=()=>{if(rec!==r)return;alive=true;lastAct=Date.now();micUI('on')};
+  r.onresult=e=>{if(rec!==r)return;lastAct=Date.now();let t='';lastLen=e.results.length;
+    for(let k=skip;k<e.results.length;k++)t+=e.results[k][0].transcript+' ';
+    const stop=CMD.test(t.toLowerCase());if(stop)t=t.toLowerCase().replace(CMD,' ');
+    S.text=base+t;say.value=S.text;$('heard').textContent='Nghe được: '+t.trim().slice(-60);say.dispatchEvent(new Event('input'));
+    if(stop)stopMic('Đã dừng theo lệnh "xong".');else if(full())stopMic('Đã đủ '+S.set.ns*S.set.np+' số, micro tự tắt.')};
+  r.onerror=e=>{if(rec!==r)return;if(e.error==='not-allowed'||e.error==='service-not-allowed')stopMic(AND?'Máy chưa cho dùng micro. Vào Chrome > Cài đặt > Cài đặt trang web > Micro để cho phép.':'Máy chưa cho dùng micro. Vào Cài đặt > Safari > Micro để cho phép.')};
+  r.onend=()=>{if(rec!==r)return;alive=false;if(!/\s$/.test(S.text)&&S.text){S.text+=' ';say.value=S.text}
+    if(on&&!full()){micUI('wait');setTimeout(startRec,60)}else if(on)stopMic()};
+  try{r.start()}catch(e){setTimeout(startRec,400)}}
+if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}if(full()){$('heard').textContent='Bảng đã đủ số. Bấm "Xóa hết, đo lần mới" để đo lại.';return}
+  on=true;micUI('wait');$('heard').textContent='';startRec();
+  clearInterval(wd);wd=setInterval(()=>{if(!on)return;const idle=Date.now()-lastAct;
+    if(!alive&&idle>2500){lastAct=Date.now();startRec()}
+    else if(alive&&idle>12000&&rec){lastAct=Date.now();try{rec.stop()}catch(e){}}},1000)}}
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261216-1615';
+const APPV='20261218-1045';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
