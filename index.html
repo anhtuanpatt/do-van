@@ -65,7 +65,7 @@ dialog::backdrop{background:#0008}
 <body>
 <header>
   <h1>Đo độ dày ván</h1>
-  <p>Đọc số, máy tự điền bảng và tính trung bình</p>
+  <p>Đọc số, máy tự điền bảng và tính trung bình · <span id="ver"></span></p>
 </header>
 <main>
   <section>
@@ -114,7 +114,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 23/12 lúc 09:00</p>
+  <p class="note" style="text-align:center">Phiên bản 23/12 lúc 09:15</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -385,16 +385,17 @@ function startRec(){
     if(on&&!full()){micUI('wait');setTimeout(startRec,60)}else if(on)stopMic()};
   try{r.start()}catch(e){setTimeout(startRec,400)}}
 if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}if(full()){$('heard').textContent='Bảng đã đủ số. Bấm "Xóa hết, đo lần mới" để đo lại.';return}
-  on=true;micUI('wait');$('heard').textContent='';startRec();
+  on=true;lastAct=Date.now();micUI('wait');$('heard').textContent='';startRec();
   clearInterval(wd);wd=setInterval(()=>{if(!on)return;const idle=Date.now()-lastAct;
     if(!alive&&Date.now()-startedAt>8000){lastAct=Date.now();startRec()}
     else if(alive&&idle>12000&&rec){lastAct=Date.now();try{rec.stop()}catch(e){}}},1000)}}
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261223-0900';
+const APPV='20261223-0915';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
+$('ver').textContent='bản '+APPV.slice(6,8)+'/'+APPV.slice(4,6)+' '+APPV.slice(9,11)+':'+APPV.slice(11,13);
 checkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
 
 render();
