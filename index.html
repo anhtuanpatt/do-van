@@ -114,7 +114,7 @@ dialog::backdrop{background:#0008}
     <button class="main" id="exp" type="button">Xuất ảnh bảng</button>
   </section>
 
-  <p class="note" style="text-align:center">Phiên bản 23/12 lúc 09:20</p>
+  <p class="note" style="text-align:center">Phiên bản 23/12 lúc 09:30</p>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgf">
@@ -366,34 +366,30 @@ const CMD=/(^|\s)(dừng lại|dừng|xong)(?=\s|$|[.,!?])/i;
 function micUI(st){const b=$('mic');if(st==='off'){b.textContent='Bấm để đọc số';b.style.background=''}
   else if(st==='on'){b.textContent='Đang nghe… nói "xong" hoặc bấm để dừng';b.style.background='#1f8a4c'}
   else{b.textContent='Đang bật lại micro…';b.style.background='#d4a000'}}
-function stopMic(msg){on=false;alive=false;clearInterval(wd);if(rec){rec.onend=null;rec.onresult=null;try{rec.stop()}catch(e){}}rec=null;micUI('off');if(msg)$('heard').textContent=msg}
+function stopMic(msg){on=false;const o=rec;rec=null;if(o){try{o.stop()}catch(e){}}micUI('off');if(msg)$('heard').textContent=msg}
 function full(){return R.vals.length>=S.set.ns*S.set.np}
 function startRec(){
   if(!on)return;
-  if(rec){const o=rec;rec=null;o.onend=o.onresult=o.onerror=o.onstart=null;try{o.abort()}catch(e){}}
-  startedAt=Date.now();const r=new SR();rec=r;r.lang='vi-VN';r.continuous=!AND;r.interimResults=true;r.maxAlternatives=1;
+  const r=new SR();rec=r;r.lang='vi-VN';r.continuous=!AND;r.interimResults=true;
   base=S.text&&!/\s$/.test(S.text)?S.text+' ':S.text;skip=0;lastLen=0;
-  r.onstart=()=>{if(rec!==r)return;alive=true;fails=0;lastAct=Date.now();micUI('on')};
-  r.onresult=e=>{if(rec!==r)return;lastAct=Date.now();let t='';lastLen=e.results.length;
+  r.onstart=()=>{if(rec===r)micUI('on')};
+  r.onresult=e=>{if(rec!==r)return;let t='';lastLen=e.results.length;
     for(let k=skip;k<e.results.length;k++)t+=e.results[k][0].transcript+' ';
     const stop=CMD.test(t.toLowerCase());if(stop)t=t.toLowerCase().replace(CMD,' ');
     S.text=base+t;say.value=S.text;$('heard').textContent='Nghe được: '+t.trim().slice(-60);say.dispatchEvent(new Event('input'));
     if(stop)stopMic('Đã dừng theo lệnh "xong".');else if(full())stopMic('Đã đủ '+S.set.ns*S.set.np+' số, micro tự tắt.')};
-  r.onerror=e=>{if(rec!==r)return;if(e.error!=='no-speech'&&e.error!=='aborted'){fails++;$('heard').textContent='Micro báo lỗi: '+e.error+(fails>3?' (đã thử lại '+fails+' lần)':'')}
+  r.onerror=e=>{if(rec!==r)return;if(e.error!=='no-speech'&&e.error!=='aborted')$('heard').textContent='Micro báo lỗi: '+e.error;
     if(e.error==='service-not-allowed')stopMic(AND?'Micro báo lỗi: service-not-allowed. Máy chưa bật nhận giọng nói của Google. Vào Cài đặt > Ứng dụng > Google > bật Giọng nói, hoặc cài ứng dụng Google.':'Micro báo lỗi: service-not-allowed. iPhone đang tắt Đọc chính tả. Vào Cài đặt > Cài đặt chung > Bàn phím > bật "Bật Đọc chính tả", rồi mở lại app.');
     else if(e.error==='not-allowed')stopMic(AND?'Micro báo lỗi: not-allowed. Máy chưa cho dùng micro. Vào Chrome > Cài đặt > Cài đặt trang web > Micro để cho phép.':'Micro báo lỗi: not-allowed. Máy chưa cho dùng micro. Vào Cài đặt > Ứng dụng > Safari > Micro, chọn Cho phép hoặc Hỏi.');};
-  r.onend=()=>{if(rec!==r)return;alive=false;if(!/\s$/.test(S.text)&&S.text){S.text+=' ';say.value=S.text}
-    if(on&&!full()){micUI('wait');setTimeout(startRec,60)}else if(on)stopMic()};
-  try{r.start()}catch(e){setTimeout(startRec,400)}}
+  r.onend=()=>{if(rec!==r)return;if(!/\s$/.test(S.text)&&S.text){S.text+=' ';say.value=S.text}
+    if(on&&!full()){micUI('wait');setTimeout(startRec,200)}else if(on)stopMic()};
+  try{r.start()}catch(e){stopMic('Micro báo lỗi khi bật: '+(e.message||e))}}
 if(SR){$('mic').hidden=false;$('mic').onclick=()=>{if(on){stopMic();return}if(full()){$('heard').textContent='Bảng đã đủ số. Bấm "Xóa hết, đo lần mới" để đo lại.';return}
-  on=true;lastAct=Date.now();micUI('wait');$('heard').textContent='';startRec();
-  clearInterval(wd);wd=setInterval(()=>{if(!on)return;const idle=Date.now()-lastAct;
-    if(!alive&&Date.now()-startedAt>8000){lastAct=Date.now();startRec()}
-    else if(alive&&idle>12000&&rec){lastAct=Date.now();try{rec.stop()}catch(e){}}},1000)}}
+  on=true;micUI('on');$('heard').textContent='';startRec()}}
 else{$('say').placeholder='Chạm vào đây, bấm nút micro trên bàn phím rồi đọc số: 183 187 179…'}
 
 // ---------- tự cập nhật ----------
-const APPV='20261223-0920';
+const APPV='20261223-0930';
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APPV){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('upd',j.v)}catch(e){}save();location.replace(location.pathname+'?v='+j.v)}}catch(e){}}
 $('ver').textContent='bản '+APPV.slice(6,8)+'/'+APPV.slice(4,6)+' '+APPV.slice(9,11)+':'+APPV.slice(11,13);
